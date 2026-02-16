@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+    <main class="parent">
+        <div class="child-1">
+            <div class="first-cont">
+                <div>
+                    <select name="" id="provider">
+                        <option value=""> choose provider</option>
+                        <option value="Mtn"> Mtn</option>
+                        <option value="Glo"> Glo</option>
+                        <option value="9mobile"> 9mobile</option>
+                        <option value="Airtel"> Airtel </option>
+                    </select>
+                </div>
+
+                <div>
+                    <select name="" id="amount">
+                        <option value=""> choose amount</option>
+                        <option value="100"> 100</option>
+                        <option value="200"> 200 </option>
+                        <option value="500"> 500</option>
+                        <option value="1000"> 1000 </option>
+                    </select>
+                </div>
+                <button id="generateBtn" onclick="generate()"> Generate </button>
+            </div>
+
+            <h1> pin: <span id="span"> </span></h1>
+        </div>
+
+        <div id="rotate-image"></div>
+
+        <div class="load">
+            <p>load airtime</p>
+            <span><input id="input" type="text"> <button id="loadButton" onclick="load()"> load </button></span>
+        </div>
+
+        <div class="balance">
+           <span>
+             <p>Mtn Balance: <span id="mtnBal"></span></p>
+            <p>Glo Balance: <span id="gloBal"></span></p>
+           </span>
+          <span>
+              <p>9mobile Balance: <span id="9mobBal"></span></p>
+            <p>Airtel Balance: <span id="airtelBal"></span></p>
+          </span>
+        </div>
+
+        <table>
+            <thead>
+                <th> S/N </th>
+                <th> Provider </th>
+                <th>Amount </th>
+                <th> Pin </th>
+                <th>isUsed </th>
+            </thead>
+            <tbody id="tbody"></tbody>
+
+        </table>
+        <button class="clearBtn" onclick="clearAllData()">clear data</button>
+    </main>
+
+</body>
+
+</html>
+<script>
+    let inputValue = document.getElementById('input')
+    let networkProvider = document.getElementById('provider')
+    let amount = document.getElementById('amount')
+    let span = document.getElementById('span');
+    let generatedCards = [];
+    let mtnBalance = document.getElementById('mtnBal')
+    let gloBalance = document.getElementById('gloBal')
+    let nineMobileBal = document.getElementById('9mobBal')
+    let airtelBalance = document.getElementById('airtelBal')
+    let mtnBalanceAmount = 0
+    let gloBalanceAmount = 0
+    let nineMobileBalanceAmount = 0
+    let airtelBalanceAmount = 0
+    let rotate = document.getElementById('rotate-image')
+
+
+    function generate() {
+        let image = [
+            'https://upload.wikimedia.org/wikipedia/commons/3/3f/MTN-logo.jpg',
+            'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9eg8NdCn9O7qo2NgGimh8d_xPfspYF8zJ9A&s',
+            'https://images.seeklogo.com/logo-png/48/1/9mobile-logo-png_seeklogo-481168.png',
+            'https://upload.wikimedia.org/wikipedia/commons/3/3a/Airtel_logo-01.png'
+        ]
+        let networkImages = {
+            Mtn: image[0],
+            Glo: image[1],
+            '9mobile': image[2],
+            Airtel: image[3]
+        }
+        if (networkProvider.value === '' || amount.value === '') {
+            alert('cannot generate pin. Pick a network provider or amount')
+        }
+        else {
+
+            let pin = ''
+            for (let index = 0; index < 12; index++) {
+                pin += Math.floor(Math.random() * 10)
+            }
+            rotate.style.backgroundImage =
+                `url(${networkImages[networkProvider.value]})`
+
+            rotate.style.backgroundSize = 'contain'
+            rotate.style.backgroundRepeat = 'no-repeat'
+            rotate.style.backgroundPosition = 'center'
+            animateImage()
+
+
+            span.innerHTML = pin
+
+            let card = {
+                network: networkProvider.value,
+                amount: amount.value,
+                pin,
+                isUsed: false
+            }
+
+            generatedCards.push(card)
+            saveToLocalStorage()
+        }
+
+        updateTable()
+
+    }
+
+    function load() {
+        let inputValue = input.value.trim()
+        let cardPin = inputValue.slice(5, 17)
+
+        let foundCard = generatedCards.find((cardObj) => {
+            return cardObj.pin === cardPin
+        }
+
+        )
+        if (inputValue === '') {
+            alert('This field is mandatory')
+            return
+        }
+        if (!inputValue.startsWith('*311*') || !inputValue.endsWith('#') || inputValue.length !== 18 || isNaN(cardPin)) {
+            alert('invalid format')
+            return
+        }
+        if (!foundCard) {
+            alert('Incorrect Pin')
+            return
+        }
+        if (foundCard.isUsed) {
+            alert('The pin has already been used')
+            return
+        }
+
+
+        foundCard.isUsed = true
+        updateTable()
+        input.value = ''
+        alert(`You have recharged ${foundCard.network} of ${foundCard.amount} successfully 🎉`)
+
+        if (foundCard.network === 'Mtn') {
+            mtnBalanceAmount += Number(foundCard.amount)
+            mtnBalance.innerHTML = mtnBalanceAmount
+
+        }
+        else if (foundCard.network === 'Glo') {
+            gloBalanceAmount += Number(foundCard.amount)
+            gloBalance.innerHTML = gloBalanceAmount
+        }
+        else if (foundCard.network === '9mobile') {
+            nineMobileBalanceAmount += Number(foundCard.amount)
+            nineMobileBal.innerHTML = nineMobileBalanceAmount
+        }
+        else if (foundCard.network === 'Airtel') {
+            airtelBalanceAmount += Number(foundCard.amount)
+            airtelBalance.innerHTML = airtelBalanceAmount
+        }
+
+        saveToLocalStorage()
+
+    }
+
+
+
+
+
+
+    function saveToLocalStorage() {
+        localStorage.setItem('cards', JSON.stringify(generatedCards))
+
+        localStorage.setItem('mtnBalance', mtnBalanceAmount)
+        localStorage.setItem('gloBalance', gloBalanceAmount)
+        localStorage.setItem('9mobileBalance', nineMobileBalanceAmount)
+        localStorage.setItem('airtelBalance', airtelBalanceAmount)
+    }
+
+    function loadDataFromLocalStorage(params) {
+        let storedCards = localStorage.getItem('cards')
+
+        if (storedCards) {
+            generatedCards = JSON.parse(storedCards)
+            updateTable()
+        }
+        mtnBalanceAmount = Number(localStorage.getItem('mtnBalance')) || 0
+        gloBalanceAmount = Number(localStorage.getItem('gloBalance')) || 0
+        nineMobileBalanceAmount = Number(localStorage.getItem('9mobileBalance')) || 0
+        airtelBalanceAmount = Number(localStorage.getItem('airtelBalance')) || 0
+
+        mtnBalance.innerHTML = mtnBalanceAmount
+        gloBalance.innerHTML = gloBalanceAmount
+        nineMobileBal.innerHTML = nineMobileBalanceAmount
+        airtelBalance.innerHTML = airtelBalanceAmount
+    }
+
+
+    function updateTable() {
+        tbody.innerHTML = ''
+
+        generatedCards.forEach((cardObj, index) => {
+            tbody.innerHTML += ` <tr>
+                    <td> ${index + 1}</td>  
+                <td> ${cardObj.network} </td>  
+                 <td> ${cardObj.amount}</td> 
+                   <td> ${cardObj.pin}</td>  
+                    <td> ${cardObj.isUsed} </td>
+            </tr> `
+
+        })
+
+    }
+
+    function clearAllData() {
+    let confirmClear = confirm('Are you sure you want to delete all data?')
+
+    if (!confirmClear) return
+
+    localStorage.clear()
+    generatedCards = []
+
+    mtnBalanceAmount = 0
+    gloBalanceAmount = 0
+    nineMobileBalanceAmount = 0
+    airtelBalanceAmount = 0
+
+    updateTable()
+
+    mtnBalance.innerHTML = 0
+    gloBalance.innerHTML = 0
+    nineMobileBal.innerHTML = 0
+    airtelBalance.innerHTML = 0
+
+    span.innerHTML = ''
+    input.value = ''
+
+    alert('All data has been reset')
+}
+
+
+
+    function animateImage() {
+        rotate.classList.remove('flip-y')
+        void rotate.offsetWidth
+        rotate.classList.add('flip-y')
+    }
+
+    loadDataFromLocalStorage()
+
+
+</script>
